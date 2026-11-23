@@ -1,12 +1,12 @@
 # Desain: Listify — Pengelola Tugas Kuliah Mahasiswa
 
-Tanggal: 2026-11-20
+Tanggal: 2026-11-20 (diperbarui setelah refactor OOP)
 
 ## Intent & why
 
 Listify adalah prototipe alat bantu **pribadi** mahasiswa untuk mencatat dan mengelola tugas kuliah dalam satu tempat. Tugas dimasukkan manual lewat form sederhana, disimpan di database, lalu ditampilkan di dashboard. Tidak menggantikan LMS resmi kampus.
 
-Program dibuat **masuk akal untuk mahasiswa semester 3**: PHP prosedural, alur kode dibaca dari atas ke bawah, tiap file punya satu tugas jelas, tanpa framework/Composer/ORM. Teknologi dan fitur tetap mengikuti logbook Kelompok 4.
+Program dibuat **masuk akal untuk mahasiswa semester 3**: PHP OOP sederhana, tiap class dan file punya satu tugas jelas, tanpa framework/Composer/ORM. Teknologi dan fitur tetap mengikuti logbook Kelompok 4.
 
 ## Goals
 
@@ -20,11 +20,11 @@ Program dibuat **masuk akal untuk mahasiswa semester 3**: PHP prosedural, alur k
 
 | Item di logbook | Padanan di program |
 |---|---|
-| Arsitektur web HTML, CSS, JS, PHP, MySQL/MariaDB | `index.php`, `style.css`, `script.js`, `config.php`, `schema.sql` |
+| Arsitektur web HTML, CSS, JS, PHP, MySQL/MariaDB | `index.php`, `style.css`, `script.js`, `classes/`, `config/`, `schema.sql` |
 | Dashboard: daftar tugas, mata kuliah, tenggat, status | Tabel di `index.php` + ringkasan jumlah tugas |
-| Tambah, edit, hapus tugas | Form di `index.php`, aksi di `proses.php` |
-| Status pengerjaan (3 pilihan) | Kolom `status` + tombol ubah status |
-| Filter tugas, urut berdasarkan tenggat (target minggu depan) | Dropdown filter dan urutan di `index.php`, diproses di query SQL |
+| Tambah, edit, hapus tugas | Form di `index.php`, aksi di `proses.php` lewat `TaskRepository` |
+| Status pengerjaan (3 pilihan) | `Task::STATUS` + tombol ubah status |
+| Filter tugas, urut berdasarkan tenggat | Filter di query SQL, urutan lewat `SortingStrategyInterface` |
 | Out of Scope (WA/Telegram/email/LMS, nilai/KRS, AI, dll.) | Tidak dibuat sama sekali |
 | Survei & observasi | Bukan bagian program; hanya rencana pengujian, tidak diimplementasi |
 
@@ -37,35 +37,36 @@ Program dibuat **masuk akal untuk mahasiswa semester 3**: PHP prosedural, alur k
 
 ## Constraints
 
-- Lingkungan: XAMPP `D:\xampp` — Apache, PHP 8.2.12, MySQL. MySQL harus berjalan lewat XAMPP Control Panel sebelum aplikasi dipakai.
-- Koneksi DB: user `root`, password kosong (default XAMPP), ditaruh di `config.php`.
+- Lingkungan: XAMPP `D:\xampp` — Apache, PHP 8.2.12, MySQL. MySQL harus berjalan sebelum aplikasi dipakai.
+- Koneksi DB: user `root`, password kosong (default XAMPP), ditaruh di `config/database.php`.
 - Proyek di `D:\xampp\htdocs\listify`, akses `http://localhost/listify/`.
 - Bahasa antarmuka: Indonesia.
 
 ## Approaches
 
-1. **PHP native + MySQL (dipilih)** — persis sesuai logbook, tanpa dependency, langsung jalan di XAMPP.
+1. **PHP native + MySQL, OOP sederhana (dipilih)** — sesuai logbook, tanpa dependency, langsung jalan di XAMPP.
 2. PHP + framework — butuh Composer dan struktur besar; berlebihan untuk tugas semester 3.
 3. HTML/JS + localStorage — melanggar syarat PHP/MySQL di logbook.
 
 ## Keputusan desain
 
-Enam file kecil, masing-masing punya peran jelas:
+Halaman tetap dua (`index.php` dan `proses.php`), tetapi logika dibagi ke class kecil:
 
-- `config.php` — pengaturan dan koneksi PDO (pendek).
+- `config/database.php` — pengaturan koneksi; `config/bootstrap.php` — merakit object.
+- `classes/Database.php` — koneksi PDO.
+- `classes/Task.php` — data tugas + validasi.
+- `classes/RepositoryInterface.php` + `BaseRepository.php` + `TaskRepository.php` — kontrak, koneksi bersama, dan semua SQL `tasks`.
+- `classes/SortingStrategyInterface.php` + `TenggatTerdekat.php` + `TenggatTerjauh.php` — dua cara urut dengan kontrak sama.
 - `schema.sql` — `CREATE DATABASE listify` + tabel `tasks`.
-- `index.php` — tampilan: form, ringkasan, daftar tugas, filter, urutan.
-- `proses.php` — menangani tambah/edit/hapus/ubah status, lalu redirect kembali (alur POST–Redirect–GET agar refresh tidak mengirim ulang data).
-- `style.css` — tampilan responsif sederhana.
-- `script.js` — konfirmasi hapus dan validasi form ringan (pemakaian JavaScript sesuai logbook).
+- `style.css`, `script.js` — tampilan responsif dan validasi ringan di browser.
 
 Tabel `tasks`: `id`, `judul`, `mata_kuliah`, `tenggat` (date), `status` (3 pilihan), `created_at`.
 
-Kode PHP prosedural, prepared statement PDO, `htmlspecialchars` saat menampilkan data, validasi field wajib. Komentar singkat bahasa Indonesia hanya di bagian yang perlu dijelaskan.
+Prepared statement, `htmlspecialchars`, validasi field wajib, dan validasi tanggal dengan `checkdate()`.
 
 ## Yang tersisa untuk builder
 
-- Buat 6 file di atas dan jalankan `schema.sql` (MySQL harus berjalan).
-- Cek `php -l` untuk `config.php`, `index.php`, `proses.php`.
-- Cek fungsi CRUD lewat perintah CLI sementara (tanpa menyimpan file test).
-- Buka `http://localhost/listify/` di browser untuk memastikan tampilan desktop dan ponsel.
+- Jalankan `schema.sql` (MySQL harus berjalan).
+- Cek `php -l` untuk semua file PHP.
+- Uji CRUD, filter, urutan, dan ringkasan lewat browser.
+- Buka `http://localhost/listify/` untuk memastikan tampilan desktop dan ponsel.
