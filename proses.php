@@ -1,8 +1,6 @@
 <?php
-// Tempat semua aksi tambah, edit, hapus, dan ubah status diproses.
-require __DIR__ . '/config.php';
-
-$statusValid = ['Belum Dikerjakan', 'Sedang Dikerjakan', 'Selesai'];
+// proses.php: menerima POST, memilih aksi, memanggil repository, lalu redirect.
+$repo = require __DIR__ . '/config/bootstrap.php';
 
 $aksi       = $_POST['aksi'] ?? '';
 $id         = (int)($_POST['id'] ?? 0);
@@ -13,27 +11,42 @@ $status     = $_POST['status'] ?? '';
 
 $pesan = 'gagal';
 
-// Tanggal harus berformat YYYY-MM-DD
-$tenggatValid = (bool)preg_match('/^\d{4}-\d{2}-\d{2}$/', $tenggat);
+try {
+    switch ($aksi) {
+        case 'tambah':
+            $tugas = new Task(0, $judul, $mataKuliah, $tenggat, $status);
+            if ($tugas->isValid()) {
+                $repo->create($tugas);
+                $pesan = 'ditambah';
+            }
+            break;
 
-if ($aksi === 'tambah' && $judul !== '' && $mataKuliah !== '' && $tenggatValid && in_array($status, $statusValid, true)) {
-    $stmt = $pdo->prepare('INSERT INTO tasks (judul, mata_kuliah, tenggat, status) VALUES (?, ?, ?, ?)');
-    $stmt->execute([$judul, $mataKuliah, $tenggat, $status]);
-    $pesan = 'ditambah';
-} elseif ($aksi === 'edit' && $id > 0 && $judul !== '' && $mataKuliah !== '' && $tenggatValid && in_array($status, $statusValid, true)) {
-    $stmt = $pdo->prepare('UPDATE tasks SET judul = ?, mata_kuliah = ?, tenggat = ?, status = ? WHERE id = ?');
-    $stmt->execute([$judul, $mataKuliah, $tenggat, $status, $id]);
-    $pesan = 'diedit';
-} elseif ($aksi === 'status' && $id > 0 && in_array($status, $statusValid, true)) {
-    $stmt = $pdo->prepare('UPDATE tasks SET status = ? WHERE id = ?');
-    $stmt->execute([$status, $id]);
-    $pesan = 'status';
-} elseif ($aksi === 'hapus' && $id > 0) {
-    $stmt = $pdo->prepare('DELETE FROM tasks WHERE id = ?');
-    $stmt->execute([$id]);
-    $pesan = 'dihapus';
+        case 'edit':
+            $tugas = new Task($id, $judul, $mataKuliah, $tenggat, $status);
+            if ($id > 0 && $tugas->isValid() && $repo->findById($id) !== null) {
+                $repo->update($tugas);
+                $pesan = 'diedit';
+            }
+            break;
+
+        case 'status':
+            if ($id > 0 && in_array($status, Task::STATUS, true) && $repo->findById($id) !== null) {
+                $repo->updateStatus($id, $status);
+                $pesan = 'status';
+            }
+            break;
+
+        case 'hapus':
+            if ($id > 0 && $repo->delete($id)) {
+                $pesan = 'dihapus';
+            }
+            break;
+    }
+} catch (PDOException $e) {
+    // Error database tidak ditampilkan ke pengguna; kembali ke dashboard dengan pesan gagal.
+    $pesan = 'gagal';
 }
 
-// Kembali ke dashboard supaya refresh halaman tidak mengirim data dua kali.
+// POST–Redirect–GET supaya refresh halaman tidak mengirim data dua kali.
 header('Location: index.php?pesan=' . $pesan);
 exit;
