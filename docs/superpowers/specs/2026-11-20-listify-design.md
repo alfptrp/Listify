@@ -55,7 +55,7 @@ Halaman tetap dua (`index.php` dan `proses.php`), tetapi logika dibagi ke class 
 - `config/database.php` — pengaturan koneksi; `config/bootstrap.php` — merakit object.
 - `classes/Database.php` — koneksi PDO.
 - `classes/Task.php` — data tugas + validasi.
-- `classes/RepositoryInterface.php` + `BaseRepository.php` + `TaskRepository.php` — kontrak, koneksi bersama, dan semua SQL `tasks`.
+- `classes/BaseRepository.php` + `TaskRepository.php` — koneksi bersama (abstract) dan semua SQL `tasks`.
 - `classes/SortingStrategyInterface.php` + `TenggatTerdekat.php` + `TenggatTerjauh.php` — dua cara urut dengan kontrak sama.
 - `schema.sql` — `CREATE DATABASE listify` + tabel `tasks`.
 - `style.css`, `script.js` — tampilan responsif dan validasi ringan di browser.

@@ -30,7 +30,6 @@ listify/
 │   ├── autoload.php                  # autoload manual, tanpa Composer
 │   ├── Database.php                  # koneksi PDO
 │   ├── Task.php                      # entity + validasi tugas
-│   ├── RepositoryInterface.php       # kontrak repository (abstraction)
 │   ├── BaseRepository.php            # parent repository (inheritance)
 │   ├── TaskRepository.php            # semua SQL tabel tasks
 │   ├── SortingStrategyInterface.php  # kontrak urutan (polymorphism)
@@ -93,11 +92,11 @@ Tabel `tasks` (tidak berubah dari versi sebelumnya):
 - `index.php` memilih object: `new TenggatTerjauh()` bila `?urutan=desc`, else `new TenggatTerdekat()`, lalu memanggil `$strategi->urutkan($tugas)` tanpa peduli class-nya.
 - **Alasan:** dua perilaku nyata (ASC/DESC) dipakai bergantian lewat satu kontrak yang sama — bukan contoh palsu.
 
-### Abstraction — `classes/RepositoryInterface.php`
+### Abstraction — `classes/BaseRepository.php`
 
-- `RepositoryInterface` mendeklarasikan `findAll()`, `findById()`, `create()`, `update()`, `delete()`, `updateStatus()`, `countByStatus()`, `listMataKuliah()`.
-- `TaskRepository` mengimplementasikannya. Halaman (`index.php`, `proses.php`) hanya tahu kontrak ini, tidak tahu SQL, prepared statement, atau struktur tabel.
-- **Alasan:** detail database tersembunyi. Jika penyimpanan diganti, halaman tidak perlu diubah selama kontrak tetap dipenuhi.
+- `BaseRepository` adalah `abstract class`: ia menyimpan koneksi PDO dan method `jalankan()` untuk prepared statement, lalu `TaskRepository` tinggal memakainya.
+- Halaman (`index.php`, `proses.php`) memanggil method seperti `findAll()` atau `create()`, tanpa perlu tahu SQL dan prepared statement di baliknya.
+- **Alasan:** detail database disembunyikan di parent class. Cukup satu abstraction; tidak perlu interface terpisah karena sampai sekarang hanya ada satu repository.
 
 ## 11. Batasan proyek
 

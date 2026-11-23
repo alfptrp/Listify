@@ -2,7 +2,7 @@
 /**
  * Satu-satunya tempat SQL untuk tabel tasks.
  */
-class TaskRepository extends BaseRepository implements RepositoryInterface
+class TaskRepository extends BaseRepository
 {
     public function findAll(array $filter = []): array
     {
