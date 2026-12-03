@@ -431,7 +431,7 @@ button,
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 9px 17px;
+    padding: 7px 15px;
     border: 1px solid transparent;
     border-radius: 7px;
     background: var(--blue-deep);
@@ -474,12 +474,38 @@ button:focus-visible,
     outline-offset: 2px;
 }
 
+
 button.kecil {
     padding: 6px 11px;
     font-size: 12px;
     border-radius: 6px;
 }
+.aksi {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
 
+a.edit {
+    display: inline-block;
+    padding: 7px 15px;
+    background: #4a7ce8;
+    color: white;
+    text-decoration: none;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: bold;
+    text-align: center;
+    transition: 0.3s;
+}
+
+a.edit:hover {
+    background: #4a7ce8;
+}
+
+a.edit:active {
+    background: #3562cc;
+}
 button.hapus {
     background: #a83f56;
 }
@@ -592,7 +618,7 @@ tbody tr:last-child td {
 }
 
 .aksi a {
-    color: var(--blue);
+    color: white;
     font-size: 13px;
     font-weight: 500;
     text-decoration: none;
@@ -600,8 +626,8 @@ tbody tr:last-child td {
 }
 
 .aksi a:hover {
-    color: #8fb2f5;
-    text-decoration: underline;
+    color: white;
+    text-decoration: none;
     text-underline-offset: 3px;
 }
 
