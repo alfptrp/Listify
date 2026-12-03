@@ -483,15 +483,14 @@ button.kecil {
     font-size: 12px;
     border-radius: 6px;
 }
-.aksi {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
 a.edit {
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    vertical-align: middle;
     padding: 7px 15px;
+    border: 1px solid transparent;
+    line-height: normal;
     background: #4a7ce8;
     color: white;
     text-decoration: none;
@@ -637,8 +636,7 @@ tbody tr:last-child td {
     color: #e4e7ed;
 }
 
-.form-status,
-.aksi form {
+.form-status {
     display: flex;
     gap: 7px;
     align-items: center;
@@ -648,12 +646,20 @@ tbody tr:last-child td {
     white-space: nowrap;
 }
 
+.aksi form {
+    display: inline-flex;
+    gap: 7px;
+    align-items: center;
+    vertical-align: middle;
+    margin: 0;
+}
+
 .aksi a {
     color: white;
     font-size: 13px;
     font-weight: 500;
     text-decoration: none;
-    margin-right: 10px;
+    margin-right: 8px;
 }
 
 .aksi a:hover {
