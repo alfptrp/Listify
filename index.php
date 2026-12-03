@@ -251,11 +251,7 @@ $pesanTeks = [
                                     </form>
                                 </td>
                                 <td class="aksi">
-<<<<<<< Updated upstream
-                                    <a href="index.php?edit=<?= $t->getId() ?>" class="edit">Edit</a>
-=======
-                                    <a href="<?= e($linkEdit) ?>">Edit</a>
->>>>>>> Stashed changes
+                                    <a href="<?= e($linkEdit) ?>" class="edit">Edit</a>
                                     <form action="proses.php" method="post" class="form-hapus">
                                         <input type="hidden" name="aksi" value="hapus">
                                         <input type="hidden" name="id" value="<?= $t->getId() ?>">
