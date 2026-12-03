@@ -18,3 +18,16 @@ document.getElementById('form-tugas').addEventListener('submit', function (event
         }
     }
 });
+
+// Validasi rentang tanggal pada filter agar "Dari tanggal" tidak melebihi "Sampai tanggal".
+const formFilter = document.getElementById('form-filter');
+if (formFilter) {
+    formFilter.addEventListener('submit', function (event) {
+        const dari = this.querySelector('input[name="tenggat_dari"]').value;
+        const sampai = this.querySelector('input[name="tenggat_sampai"]').value;
+        if (dari !== '' && sampai !== '' && dari > sampai) {
+            alert('Tanggal awal tidak boleh lebih besar dari tanggal akhir.');
+            event.preventDefault();
+        }
+    });
+}

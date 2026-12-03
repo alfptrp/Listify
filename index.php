@@ -14,11 +14,51 @@ $editId = (int)($_GET['edit'] ?? 0);
 $editData = $editId > 0 ? $repo->findById($editId) : null;
 
 // Filter dan urutan berasal dari URL.
-$filterMk = trim($_GET['mata_kuliah'] ?? '');
-$filterStatus = $_GET['status'] ?? '';
-$urutanDesc = ($_GET['urutan'] ?? '') === 'desc';
+$filterMk       = trim($_GET['mata_kuliah'] ?? '');
+$filterStatus   = $_GET['status'] ?? '';
+$filterPreset   = $_GET['tenggat_preset'] ?? '';
+$filterDari     = trim($_GET['tenggat_dari'] ?? '');
+$filterSampai   = trim($_GET['tenggat_sampai'] ?? '');
+$urutanDesc     = ($_GET['urutan'] ?? '') === 'desc';
 
-$filter = ['mata_kuliah' => $filterMk, 'status' => $filterStatus];
+$presetValid = ['terlambat', 'hari_ini', '7_hari'];
+if (!in_array($filterPreset, $presetValid, true)) {
+    $filterPreset = '';
+}
+// "Terlambat" dan "Selesai" saling meniadakan, jadi status dilepas agar hasil tidak selalu kosong.
+if ($filterPreset === 'terlambat' && $filterStatus === 'Selesai') {
+    $filterStatus = '';
+}
+if ($filterDari !== '' && !Task::tanggalValid($filterDari)) {
+    $filterDari = '';
+}
+if ($filterSampai !== '' && !Task::tanggalValid($filterSampai)) {
+    $filterSampai = '';
+}
+// Rentang terbalik dicek juga di server, bukan hanya oleh script.js.
+if ($filterDari !== '' && $filterSampai !== '' && $filterDari > $filterSampai) {
+    $filterDari = '';
+    $filterSampai = '';
+}
+
+$filter = [
+    'mata_kuliah'    => $filterMk,
+    'status'         => $filterStatus,
+    'tenggat_preset' => $filterPreset,
+    'tenggat_dari'   => $filterDari,
+    'tenggat_sampai' => $filterSampai,
+];
+
+$filterAktif = array_filter([
+    'mata_kuliah'    => $filterMk,
+    'status'         => in_array($filterStatus, $statuses, true) ? $filterStatus : '',
+    'tenggat_preset' => $filterPreset,
+    'tenggat_dari'   => $filterDari,
+    'tenggat_sampai' => $filterSampai,
+    'urutan'         => $urutanDesc ? 'desc' : '',
+], static fn($v): bool => $v !== '');
+$queryFilter = http_build_query($filterAktif);
+
 $tugas = $repo->findAll($filter);
 $strategi = $urutanDesc ? new TenggatTerjauh() : new TenggatTerdekat();
 $tugas = $strategi->urutkan($tugas);
@@ -74,12 +114,13 @@ $pesanTeks = [
         <div class="panel-head">
             <h2><?= $editData ? 'Edit Tugas' : 'Tambah Tugas Baru' ?></h2>
             <?php if ($editData): ?>
-                <a href="index.php" class="batal">Batal edit</a>
+                <a href="index.php<?= $queryFilter !== '' ? '?' . e($queryFilter) : '' ?>" class="batal">Batal edit</a>
             <?php endif; ?>
         </div>
         <form action="proses.php" method="post" class="form-tugas" id="form-tugas">
             <input type="hidden" name="aksi" value="<?= $editData ? 'edit' : 'tambah' ?>">
             <input type="hidden" name="id" value="<?= $editData ? $editData->getId() : 0 ?>">
+            <input type="hidden" name="kembali" value="<?= e($queryFilter) ?>">
 
             <label>Judul tugas
                 <input type="text" name="judul" required maxlength="255"
@@ -87,9 +128,14 @@ $pesanTeks = [
                        placeholder="Contoh: Tugas Algoritma">
             </label>
             <label>Mata kuliah
-                <input type="text" name="mata_kuliah" required maxlength="100"
+                <input type="text" name="mata_kuliah" list="daftar-mk" required maxlength="100"
                        value="<?= $editData ? e($editData->getMataKuliah()) : '' ?>"
                        placeholder="Contoh: Algoritma dan Struktur Data">
+                <datalist id="daftar-mk">
+                    <?php foreach ($daftarMk as $mk): ?>
+                        <option value="<?= e($mk) ?>"></option>
+                    <?php endforeach; ?>
+                </datalist>
             </label>
             <label>Tenggat
                 <input type="date" name="tenggat" required
@@ -117,7 +163,7 @@ $pesanTeks = [
             <span class="jumlah"><?= count($tugas) ?> ditampilkan</span>
         </div>
 
-        <form method="get" class="filter">
+        <form method="get" class="filter" id="form-filter">
             <label>Mata kuliah
                 <select name="mata_kuliah">
                     <option value="">Semua mata kuliah</option>
@@ -133,6 +179,20 @@ $pesanTeks = [
                         <option value="<?= e($s) ?>" <?= $filterStatus === $s ? 'selected' : '' ?>><?= e($s) ?></option>
                     <?php endforeach; ?>
                 </select>
+            </label>
+            <label>Tenggat
+                <select name="tenggat_preset">
+                    <option value="">Semua tenggat</option>
+                    <option value="terlambat" <?= $filterPreset === 'terlambat' ? 'selected' : '' ?>>Terlambat</option>
+                    <option value="hari_ini" <?= $filterPreset === 'hari_ini' ? 'selected' : '' ?>>Hari ini</option>
+                    <option value="7_hari" <?= $filterPreset === '7_hari' ? 'selected' : '' ?>>7 hari ke depan</option>
+                </select>
+            </label>
+            <label>Dari tanggal
+                <input type="date" name="tenggat_dari" value="<?= e($filterDari) ?>">
+            </label>
+            <label>Sampai tanggal
+                <input type="date" name="tenggat_sampai" value="<?= e($filterSampai) ?>">
             </label>
             <label>Urutan tenggat
                 <select name="urutan">
@@ -159,15 +219,27 @@ $pesanTeks = [
                     </thead>
                     <tbody>
                         <?php foreach ($tugas as $t): ?>
-                            <?php $kelasStatus = strtolower(str_replace(' ', '-', $t->getStatus())); ?>
+                            <?php
+                            $kelasStatus = strtolower(str_replace(' ', '-', $t->getStatus()));
+                            $labelTenggat = $t->getLabelTenggat();
+                            $linkEdit = 'index.php?' . http_build_query(array_merge($filterAktif, ['edit' => $t->getId()]));
+                            ?>
                             <tr>
                                 <td><?= e($t->getMataKuliah()) ?></td>
                                 <td class="judul-tugas"><?= e($t->getJudul()) ?></td>
-                                <td><?= e($t->getTenggat()) ?></td>
+                                <td class="kolom-tenggat">
+                                    <span><?= e($t->getTenggatFormat()) ?></span>
+                                    <?php if ($labelTenggat !== null): ?>
+                                        <span class="badge-tenggat badge-<?= e($labelTenggat['kelas']) ?>">
+                                            <?= e($labelTenggat['teks']) ?>
+                                        </span>
+                                    <?php endif; ?>
+                                </td>
                                 <td>
                                     <form action="proses.php" method="post" class="form-status">
                                         <input type="hidden" name="aksi" value="status">
                                         <input type="hidden" name="id" value="<?= $t->getId() ?>">
+                                        <input type="hidden" name="kembali" value="<?= e($queryFilter) ?>">
                                         <select name="status" class="status status-<?= e($kelasStatus) ?>">
                                             <?php foreach ($statuses as $s): ?>
                                                 <option value="<?= e($s) ?>" <?= $t->getStatus() === $s ? 'selected' : '' ?>>
@@ -179,10 +251,15 @@ $pesanTeks = [
                                     </form>
                                 </td>
                                 <td class="aksi">
+<<<<<<< Updated upstream
                                     <a href="index.php?edit=<?= $t->getId() ?>" class="edit">Edit</a>
+=======
+                                    <a href="<?= e($linkEdit) ?>">Edit</a>
+>>>>>>> Stashed changes
                                     <form action="proses.php" method="post" class="form-hapus">
                                         <input type="hidden" name="aksi" value="hapus">
                                         <input type="hidden" name="id" value="<?= $t->getId() ?>">
+                                        <input type="hidden" name="kembali" value="<?= e($queryFilter) ?>">
                                         <button type="submit" class="hapus">Hapus</button>
                                     </form>
                                 </td>

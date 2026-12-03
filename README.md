@@ -15,8 +15,10 @@ Menjadi contoh aplikasi PHP yang benar-benar menerapkan konsep OOP, tetapi tetap
 - Dashboard: total tugas dan jumlah per status.
 - Tambah, edit, dan hapus tugas.
 - Status: `Belum Dikerjakan`, `Sedang Dikerjakan`, `Selesai`.
-- Filter berdasarkan mata kuliah dan status (bisa dikombinasikan).
+- Filter mata kuliah, status, dan tenggat (preset terlambat/hari ini/7 hari atau rentang tanggal), bisa dikombinasikan.
+- Label tenggat: Terlambat, Hari ini, Segera — kecuali status `Selesai`.
 - Urutan tenggat: terdekat dulu / terjauh dulu.
+- Filter tetap terbawa saat edit, ubah status, hapus, dan setelah redirect.
 - Tampilan responsif untuk desktop dan ponsel.
 - Validasi server-side dan pesan sukses/gagal setelah setiap aksi.
 

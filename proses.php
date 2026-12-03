@@ -47,6 +47,19 @@ try {
     $pesan = 'gagal';
 }
 
+// Filter aktif diteruskan kembali agar tampilan tidak ter-reset setelah aksi.
+$paramMentah = [];
+parse_str((string)($_POST['kembali'] ?? ''), $paramMentah);
+$kunciDiizinkan = ['mata_kuliah', 'status', 'tenggat_preset', 'tenggat_dari', 'tenggat_sampai', 'urutan'];
+$paramRedirect = [];
+foreach ($kunciDiizinkan as $kunci) {
+    $nilai = trim((string)($paramMentah[$kunci] ?? ''));
+    if ($nilai !== '') {
+        $paramRedirect[$kunci] = $nilai;
+    }
+}
+$paramRedirect['pesan'] = $pesan;
+
 // POST–Redirect–GET supaya refresh halaman tidak mengirim data dua kali.
-header('Location: index.php?pesan=' . $pesan);
+header('Location: index.php?' . http_build_query($paramRedirect));
 exit;
