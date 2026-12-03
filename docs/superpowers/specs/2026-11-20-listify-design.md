@@ -13,7 +13,7 @@ Program dibuat **masuk akal untuk mahasiswa semester 3**: PHP OOP sederhana, tia
 - Dashboard terpusat berisi daftar tugas, mata kuliah, tenggat, dan status.
 - Tambah, edit, hapus tugas lewat form sederhana.
 - Status pengerjaan: `Belum Dikerjakan`, `Sedang Dikerjakan`, `Selesai`.
-- Filter berdasarkan mata kuliah/status dan urut berdasarkan tenggat (rencana sprint berikutnya di logbook, dikerjakan sekalian karena kecil).
+- Filter berdasarkan mata kuliah, status, dan tenggat (preset atau rentang tanggal), serta urutan berdasarkan tenggat — sesuai target sprint di logbook, sudah terimplementasi.
 - Tampilan responsif dengan HTML, CSS, dan sedikit JavaScript.
 
 ## Kesesuaian dengan logbook

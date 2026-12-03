@@ -1,5 +1,6 @@
 <?php
 // Satu tempat untuk merakit object yang dipakai index.php dan proses.php.
+date_default_timezone_set('Asia/Makassar');
 require_once __DIR__ . '/../classes/autoload.php';
 
 try {

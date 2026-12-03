@@ -21,6 +21,34 @@ class TaskRepository extends BaseRepository
             $parameter[] = $status;
         }
 
+        $preset = (string)($filter['tenggat_preset'] ?? '');
+        $hariIni = date('Y-m-d');
+        if ($preset === 'terlambat') {
+            $where[] = 'tenggat < ? AND status != ?';
+            $parameter[] = $hariIni;
+            $parameter[] = 'Selesai';
+        } elseif ($preset === 'hari_ini') {
+            $where[] = 'tenggat = ?';
+            $parameter[] = $hariIni;
+        } elseif ($preset === '7_hari') {
+            $tujuhHariLagi = date('Y-m-d', strtotime('+7 days'));
+            $where[] = 'tenggat BETWEEN ? AND ?';
+            $parameter[] = $hariIni;
+            $parameter[] = $tujuhHariLagi;
+        }
+
+        $tenggatDari = trim((string)($filter['tenggat_dari'] ?? ''));
+        if ($tenggatDari !== '' && Task::tanggalValid($tenggatDari)) {
+            $where[] = 'tenggat >= ?';
+            $parameter[] = $tenggatDari;
+        }
+
+        $tenggatSampai = trim((string)($filter['tenggat_sampai'] ?? ''));
+        if ($tenggatSampai !== '' && Task::tanggalValid($tenggatSampai)) {
+            $where[] = 'tenggat <= ?';
+            $parameter[] = $tenggatSampai;
+        }
+
         $sql = 'SELECT * FROM tasks';
         if ($where) {
             $sql .= ' WHERE ' . implode(' AND ', $where);

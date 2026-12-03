@@ -7,6 +7,12 @@ class Task
 {
     public const STATUS = ['Belum Dikerjakan', 'Sedang Dikerjakan', 'Selesai'];
 
+    private const NAMA_BULAN = [
+        '01' => 'Jan', '02' => 'Feb', '03' => 'Mar', '04' => 'Apr',
+        '05' => 'Mei', '06' => 'Jun', '07' => 'Jul', '08' => 'Agu',
+        '09' => 'Sep', '10' => 'Okt', '11' => 'Nov', '12' => 'Des',
+    ];
+
     public function __construct(
         private int $id = 0,
         private string $judul = '',
@@ -47,6 +53,38 @@ class Task
         return $this->tenggat;
     }
 
+    public function getTenggatFormat(): string
+    {
+        if (!self::tanggalValid($this->tenggat)) {
+            return $this->tenggat;
+        }
+        [$tahun, $bulan, $hari] = explode('-', $this->tenggat);
+        $namaBulan = self::NAMA_BULAN[$bulan] ?? $bulan;
+        return $hari . ' ' . $namaBulan . ' ' . $tahun;
+    }
+
+    public function getLabelTenggat(?string $hariIni = null): ?array
+    {
+        if ($this->status === 'Selesai' || !self::tanggalValid($this->tenggat)) {
+            return null;
+        }
+
+        $acuan = new DateTimeImmutable($hariIni ?? date('Y-m-d'));
+        $target = new DateTimeImmutable($this->tenggat);
+        $selisih = (int)$acuan->diff($target)->format('%r%a');
+
+        if ($selisih < 0) {
+            return ['teks' => 'Terlambat', 'kelas' => 'terlambat'];
+        }
+        if ($selisih === 0) {
+            return ['teks' => 'Hari ini', 'kelas' => 'hari-ini'];
+        }
+        if ($selisih <= 3) {
+            return ['teks' => 'Segera', 'kelas' => 'segera'];
+        }
+        return null;
+    }
+
     public function getStatus(): string
     {
         return $this->status;
@@ -61,14 +99,14 @@ class Task
     {
         return $this->judul !== ''
             && $this->mataKuliah !== ''
-            && $this->tenggatValid()
+            && self::tanggalValid($this->tenggat)
             && $this->statusValid();
     }
 
     // Regex saja tidak cukup: 2026-99-99 lolos regex tapi ditolak MySQL.
-    private function tenggatValid(): bool
+    public static function tanggalValid(string $tanggal): bool
     {
-        if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $this->tenggat, $bagian)) {
+        if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $tanggal, $bagian)) {
             return false;
         }
         return checkdate((int)$bagian[2], (int)$bagian[3], (int)$bagian[1]);
